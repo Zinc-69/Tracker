@@ -1,0 +1,564 @@
+/**
+ * AETHER — Liquid Life Tracker
+ * Application 100% Front-End avec persistance localStorage
+ */
+
+const STORAGE_KEY = 'aether_life_tracker_v1';
+
+// Retourne la date du jour au format YYYY-MM-DD
+const getTodayKey = () => new Date().toISOString().split('T')[0];
+
+// État par défaut de l'application
+const defaultState = {
+  lastActiveDate: getTodayKey(),
+  hydration: {
+    goal: 2500,
+    current: 0
+  },
+  sleep: {
+    goalHours: 8,
+    logs: [] // { date, bed, wake, durationHours, quality }
+  },
+  focus: {
+    subjects: ['Mathématiques', 'Informatique', 'Physique', 'Langues', 'Culture Générale'],
+    sessions: [] // { date, subject, minutes }
+  },
+  planner: {
+    targetBedtime: '23:00',
+    tasks: [
+      { id: 1, time: '09:00', category: 'water', title: 'Grand verre d’eau au réveil (300ml)', done: false },
+      { id: 2, time: '10:00', category: 'focus', title: 'Session Deep Work (2x 25 min)', done: false }
+    ]
+  }
+};
+
+// Chargement de l'état
+let state = loadState();
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return structuredClone(defaultState);
+    const parsed = JSON.parse(saved);
+
+    // Réinitialisation quotidienne automatique de l'eau si nouveau jour
+    if (parsed.lastActiveDate !== getTodayKey()) {
+      parsed.hydration.current = 0;
+      parsed.lastActiveDate = getTodayKey();
+    }
+    return { ...structuredClone(defaultState), ...parsed };
+  } catch (e) {
+    console.error('Erreur chargement localStorage:', e);
+    return structuredClone(defaultState);
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderInsights(); // Met à jour les conseils à chaque modification
+}
+
+/* ==========================================================================
+   INITIALISATION & DATE
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+  document.getElementById('current-date').textContent =
+    new Date().toLocaleDateString('fr-FR', dateOptions);
+
+  initHydration();
+  initSleep();
+  initPomodoro();
+  initPlanner();
+  initDataTransfer();
+  renderAll();
+});
+
+function renderAll() {
+  renderHydration();
+  renderSleep();
+  renderFocusStats();
+  renderPlanner();
+  renderInsights();
+}
+
+/* ==========================================================================
+   1. MODULE HYDRATATION
+   ========================================================================== */
+function initHydration() {
+  const goalInput = document.getElementById('water-goal-input');
+  goalInput.value = state.hydration.goal;
+
+  goalInput.addEventListener('change', (e) => {
+    const val = Math.max(500, parseInt(e.target.value) || 2500);
+    state.hydration.goal = val;
+    saveState();
+    renderHydration();
+  });
+
+  document.querySelectorAll('[data-water]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      addWater(parseInt(btn.dataset.water));
+    });
+  });
+
+  document.getElementById('custom-water-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('custom-water-input');
+    const amount = parseInt(input.value);
+    if (amount > 0) {
+      addWater(amount);
+      input.value = '';
+    }
+  });
+
+  document.getElementById('btn-reset-water').addEventListener('click', () => {
+    state.hydration.current = 0;
+    saveState();
+    renderHydration();
+  });
+}
+
+function addWater(ml) {
+  state.hydration.current += ml;
+  saveState();
+  renderHydration();
+}
+
+function renderHydration() {
+  const { current, goal } = state.hydration;
+  const pct = Math.min(100, Math.round((current / goal) * 100));
+
+  document.getElementById('water-fill').style.height = `${pct}%`;
+  document.getElementById('water-percent').textContent = `${pct}%`;
+  document.getElementById('water-fraction').textContent = `${current} / ${goal} ml`;
+}
+
+/* ==========================================================================
+   2. MODULE SOMMEIL
+   ========================================================================== */
+let selectedSleepQuality = 4;
+
+function initSleep() {
+  const goalInput = document.getElementById('sleep-goal-input');
+  goalInput.value = state.sleep.goalHours;
+
+  goalInput.addEventListener('change', (e) => {
+    state.sleep.goalHours = parseFloat(e.target.value) || 8;
+    saveState();
+    renderSleep();
+  });
+
+  // Gestion des étoiles de qualité
+  const stars = document.querySelectorAll('#star-rating span');
+  stars.forEach(star => {
+    star.addEventListener('click', () => {
+      selectedSleepQuality = parseInt(star.dataset.val);
+      stars.forEach(s => {
+        s.classList.toggle('active', parseInt(s.dataset.val) <= selectedSleepQuality);
+      });
+    });
+  });
+
+  // Enregistrement d'une nuit
+  document.getElementById('sleep-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bed = document.getElementById('bed-time').value;
+    const wake = document.getElementById('wake-time').value;
+    const durationHours = calculateSleepDuration(bed, wake);
+
+    const today = getTodayKey();
+    // Remplace l'entrée du jour si déjà existante
+    state.sleep.logs = state.sleep.logs.filter(log => log.date !== today);
+    state.sleep.logs.push({
+      date: today,
+      bed,
+      wake,
+      durationHours,
+      quality: selectedSleepQuality
+    });
+
+    // Garde uniquement les 14 derniers jours
+    if (state.sleep.logs.length > 14) state.sleep.logs.shift();
+
+    saveState();
+    renderSleep();
+  });
+}
+
+function calculateSleepDuration(bedStr, wakeStr) {
+  const [bH, bM] = bedStr.split(':').map(Number);
+  const [wH, wM] = wakeStr.split(':').map(Number);
+  let bedMins = bH * 60 + bM;
+  let wakeMins = wH * 60 + wM;
+
+  // Si réveil le lendemain (ex: 23:30 -> 07:30)
+  if (wakeMins <= bedMins) wakeMins += 24 * 60;
+  return Number(((wakeMins - bedMins) / 60).toFixed(2));
+}
+
+function formatHours(decimalHours) {
+  const sign = decimalHours < 0 ? '-' : '';
+  const abs = Math.abs(decimalHours);
+  const h = Math.floor(abs);
+  const m = Math.round((abs - h) * 60);
+  return `${sign}${h}h ${m.toString().padStart(2, '0')}m`;
+}
+
+function renderSleep() {
+  const logs = state.sleep.logs;
+  const lastLog = logs[logs.length - 1];
+
+  if (lastLog) {
+    document.getElementById('last-sleep-duration').textContent =
+      `${formatHours(lastLog.durationHours)} (${'★'.repeat(lastLog.quality)})`;
+
+    const diff = lastLog.durationHours - state.sleep.goalHours;
+    const balanceEl = document.getElementById('sleep-balance');
+    balanceEl.textContent = (diff >= 0 ? '+' : '') + formatHours(diff);
+    balanceEl.style.color = diff >= 0 ? '#34d399' : '#fbbf24';
+  }
+
+  // Graphique des 7 derniers jours
+  const chartEl = document.getElementById('sleep-chart');
+  chartEl.innerHTML = '';
+  const recent = logs.slice(-7);
+
+  if (recent.length === 0) {
+    chartEl.innerHTML = '<span style="font-size:0.8rem;color:var(--text-muted)">Aucune nuit enregistrée</span>';
+    return;
+  }
+
+  recent.forEach(log => {
+    const heightPct = Math.min(100, Math.round((log.durationHours / 11) * 100));
+    const dayLabel = new Date(log.date).toLocaleDateString('fr-FR', { weekday: 'short' });
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    col.title = `${log.date} : ${log.durationHours}h`;
+    col.innerHTML = `
+      <div class="bar" style="height:${heightPct}%"></div>
+      <span class="bar-label">${dayLabel}</span>
+    `;
+    chartEl.appendChild(col);
+  });
+}
+
+/* ==========================================================================
+   3. MODULE FOCUS & POMODORO
+   ========================================================================== */
+let timerInterval = null;
+let isFocusMode = true;
+let totalSeconds = 25 * 60;
+let remainingSeconds = 25 * 60;
+
+function initPomodoro() {
+  renderSubjectOptions();
+
+  const workInput = document.getElementById('work-duration');
+  const breakInput = document.getElementById('break-duration');
+
+  workInput.addEventListener('change', () => {
+    if (!timerInterval && isFocusMode) resetTimer();
+  });
+
+  document.getElementById('btn-add-subject').addEventListener('click', () => {
+    const input = document.getElementById('new-subject-input');
+    const name = input.value.trim();
+    if (name && !state.focus.subjects.includes(name)) {
+      state.focus.subjects.push(name);
+      saveState();
+      renderSubjectOptions();
+      document.getElementById('subject-select').value = name;
+      input.value = '';
+    }
+  });
+
+  document.getElementById('btn-timer-start').addEventListener('click', startTimer);
+  document.getElementById('btn-timer-pause').addEventListener('click', pauseTimer);
+  document.getElementById('btn-timer-reset').addEventListener('click', resetTimer);
+}
+
+function renderSubjectOptions() {
+  const select = document.getElementById('subject-select');
+  select.innerHTML = state.focus.subjects
+    .map(sub => `<option value="${sub}">${sub}</option>`)
+    .join('');
+}
+
+function startTimer() {
+  if (timerInterval) return;
+  document.getElementById('btn-timer-start').disabled = true;
+  document.getElementById('btn-timer-pause').disabled = false;
+
+  timerInterval = setInterval(() => {
+    remainingSeconds--;
+    updateTimerDisplay();
+
+    if (remainingSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      playNotificationBeep();
+      handleTimerComplete();
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById('btn-timer-start').disabled = false;
+  document.getElementById('btn-timer-pause').disabled = true;
+}
+
+function resetTimer() {
+  pauseTimer();
+  const workMins = parseInt(document.getElementById('work-duration').value) || 25;
+  const breakMins = parseInt(document.getElementById('break-duration').value) || 5;
+  totalSeconds = (isFocusMode ? workMins : breakMins) * 60;
+  remainingSeconds = totalSeconds;
+  updateTimerDisplay();
+}
+
+function handleTimerComplete() {
+  if (isFocusMode) {
+    const workedMinutes = Math.round(totalSeconds / 60);
+    const subject = document.getElementById('subject-select').value;
+    state.focus.sessions.push({
+      date: getTodayKey(),
+      subject,
+      minutes: workedMinutes
+    });
+    saveState();
+    renderFocusStats();
+  }
+
+  // Bascule automatique Focus <-> Pause
+  isFocusMode = !isFocusMode;
+  document.getElementById('timer-mode').textContent = isFocusMode ? 'SESSION FOCUS' : 'PAUSE RÉCUPÉRATION';
+  resetTimer();
+}
+
+function updateTimerDisplay() {
+  const mins = Math.floor(remainingSeconds / 60).toString().padStart(2, '0');
+  const secs = (remainingSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('timer-clock').textContent = `${mins}:${secs}`;
+
+  const progress = (remainingSeconds / totalSeconds) * 100;
+  const color = isFocusMode ? 'var(--accent-cyan)' : 'var(--accent-emerald)';
+  document.getElementById('timer-ring').style.background =
+    `conic-gradient(${color} ${progress}%, rgba(255,255,255,0.08) 0%)`;
+}
+
+function renderFocusStats() {
+  const todaySessions = state.focus.sessions.filter(s => s.date === getTodayKey());
+  const totalMins = todaySessions.reduce((acc, s) => acc + s.minutes, 0);
+
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  document.getElementById('today-focus-total').textContent = `${h}h ${m.toString().padStart(2, '0')}m aujourd'hui`;
+
+  // Regroupement par matière
+  const bySubject = {};
+  todaySessions.forEach(s => {
+    bySubject[s.subject] = (bySubject[s.subject] || 0) + s.minutes;
+  });
+
+  const container = document.getElementById('subject-stats-list');
+  container.innerHTML = Object.entries(bySubject)
+    .map(([sub, mins]) => `<span class="subject-chip"><strong>${sub}</strong> : ${mins} min</span>`)
+    .join('');
+}
+
+// Petit bip synthétique sans fichier audio externe
+function playNotificationBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime); // Ré5
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  } catch (_) {}
+}
+
+/* ==========================================================================
+   4. MODULE PLANIFICATEUR
+   ========================================================================== */
+function initPlanner() {
+  const bedInput = document.getElementById('target-bedtime');
+  bedInput.value = state.planner.targetBedtime;
+  bedInput.addEventListener('change', (e) => {
+    state.planner.targetBedtime = e.target.value;
+    saveState();
+  });
+
+  document.getElementById('planner-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const time = document.getElementById('plan-time').value;
+    const category = document.getElementById('plan-category').value;
+    const title = document.getElementById('plan-title').value.trim();
+
+    if (!time || !title) return;
+
+    state.planner.tasks.push({
+      id: Date.now(),
+      time,
+      category,
+      title,
+      done: false
+    });
+
+    // Tri chronologique
+    state.planner.tasks.sort((a, b) => a.time.localeCompare(b.time));
+    document.getElementById('plan-title').value = '';
+    saveState();
+    renderPlanner();
+  });
+}
+
+function renderPlanner() {
+  const list = document.getElementById('planner-list');
+  const icons = { focus: '📚', water: '💧', routine: '✨' };
+
+  list.innerHTML = state.planner.tasks.map(task => `
+    <li class="timeline-item ${task.done ? 'done' : ''}">
+      <div class="timeline-left" onclick="toggleTask(${task.id})">
+        <span class="time-badge">${task.time}</span>
+        <span>${icons[task.category] || '•'} ${task.title}</span>
+      </div>
+      <button class="delete-task" onclick="deleteTask(${task.id})" title="Supprimer">✕</button>
+    </li>
+  `).join('');
+}
+
+window.toggleTask = (id) => {
+  const task = state.planner.tasks.find(t => t.id === id);
+  if (task) {
+    task.done = !task.done;
+    saveState();
+    renderPlanner();
+  }
+};
+
+window.deleteTask = (id) => {
+  state.planner.tasks = state.planner.tasks.filter(t => t.id !== id);
+  saveState();
+  renderPlanner();
+};
+
+/* ==========================================================================
+   5. ALGORITHME D'OPTIMISATION & CONSEILS INTELLIGENTS
+   ========================================================================== */
+function renderInsights() {
+  const insights = [];
+  const nowHour = new Date().getHours();
+
+  // 1. Analyse Hydratation
+  const waterLeft = state.hydration.goal - state.hydration.current;
+  if (waterLeft > 0) {
+    const targetHour = nowHour < 20 ? '20h' : 'le coucher';
+    insights.push({
+      type: waterLeft > 1200 && nowHour >= 16 ? 'warn' : 'info',
+      icon: '💧',
+      text: `Il te reste <strong>${waterLeft} ml</strong> à boire avant ${targetHour} pour atteindre ton objectif.`
+    });
+  } else {
+    insights.push({
+      type: 'good',
+      icon: '🌊',
+      text: `Objectif d'hydratation atteint (${state.hydration.current} ml) ! Maintiens ce rythme.`
+    });
+  }
+
+  // 2. Analyse Sommeil & Impact sur les révisions
+  const lastSleep = state.sleep.logs[state.sleep.logs.length - 1];
+  if (lastSleep) {
+    if (lastSleep.durationHours < 6.5) {
+      insights.push({
+        type: 'warn',
+        icon: '⚡',
+        text: `Tu as dormi <strong>${formatHours(lastSleep.durationHours)}</strong>. Privilégie des sessions courtes de <strong>25 min</strong> avec des pauses actives aujourd'hui.`
+      });
+    } else if (lastSleep.durationHours >= state.sleep.goalHours) {
+      insights.push({
+        type: 'good',
+        icon: '🧠',
+        text: `Récupération optimale (${formatHours(lastSleep.durationHours)}). C'est le moment idéal pour attaquer les sujets complexes en blocs de 45-50 min.`
+      });
+    }
+  } else {
+    insights.push({
+      type: 'info',
+      icon: '🌙',
+      text: `Enregistre ta nuit pour calibrer automatiquement l'intensité de tes blocs de révision.`
+    });
+  }
+
+  // 3. Analyse Révisions & Coucher cible
+  const todayMins = state.focus.sessions
+    .filter(s => s.date === getTodayKey())
+    .reduce((acc, s) => acc + s.minutes, 0);
+
+  if (todayMins === 0 && nowHour >= 10) {
+    insights.push({
+      type: 'info',
+      icon: '🎯',
+      text: `Aucune session enregistrée aujourd'hui. Lance un premier Pomodoro de 25 min pour créer l'élan.`
+    });
+  } else if (todayMins >= 180) {
+    insights.push({
+      type: 'good',
+      icon: '🏆',
+      text: `Déjà <strong>${formatHours(todayMins / 60)}</strong> de concentration ! Pense à couper les écrans 45 min avant ton coucher cible (${state.planner.targetBedtime}).`
+    });
+  }
+
+  const container = document.getElementById('ai-insights-list');
+  container.innerHTML = insights.map(item => `
+    <div class="insight-item ${item.type}">
+      <span>${item.icon}</span>
+      <div>${item.text}</div>
+    </div>
+  `).join('');
+}
+
+/* ==========================================================================
+   6. EXPORT / IMPORT JSON
+   ========================================================================== */
+function initDataTransfer() {
+  document.getElementById('btn-export').addEventListener('click', () => {
+    const dataStr = JSON.stringify(state, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `aether-life-tracker-${getTodayKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('file-import').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const imported = JSON.parse(event.target.result);
+        if (imported.hydration && imported.sleep && imported.focus) {
+          state = imported;
+          saveState();
+          renderAll();
+          alert('Données importées avec succès !');
+        } else {
+          alert('Format de fichier JSON invalide.');
+        }
+      } catch {
+        alert('Impossible de lire le fichier JSON.');
+      }
+    };
+    reader.readAsText(file);
+  });
+}
