@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="Lumen — suivi personnel d'hydratation, de routines et de sommeil.">
+  <title>LUMEN — Personal tracker</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#09090b;--panel:rgba(25,26,29,.72);--line:rgba(255,255,255,.09);--muted:#85868d;--red:#ff453a;--orange:#ff8a45;--text:#f4f4f5}
+    *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:radial-gradient(ellipse at 50% -20%,#252529 0%,#101013 38%,var(--bg) 75%);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+    button,input{font:inherit} button{cursor:pointer} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
+    .shell{max-width:1120px;margin:auto;padding:28px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border:1px solid #ffffff35;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#ffffff20,#ffffff03);box-shadow:inset 0 1px #ffffff25}.eyebrow{font-size:10px;letter-spacing:.22em;color:#9b9ba2;text-transform:uppercase}.date{font-size:12px;color:#8d8d94}
+    .glass{background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018));border:1px solid var(--line);box-shadow:0 18px 50px #0007,inset 0 1px #ffffff12;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:24px}
+    .hero{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin-bottom:22px}.hero h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.055em;font-weight:600;line-height:1.04;margin:8px 0}.hero p{color:#9999a1;font-size:13px;margin:0}.status{border:1px solid #ff453a45;color:#ff796f;background:#ff453a12;border-radius:999px;padding:8px 11px;font-size:10px;letter-spacing:.12em;white-space:nowrap}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.panel{padding:21px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.panel-title{font-size:14px;font-weight:600;letter-spacing:-.02em}.micro{font-size:9px;letter-spacing:.16em;color:#85858c;text-transform:uppercase}.divider{height:1px;background:linear-gradient(90deg,transparent,#ffffff18,transparent);margin:18px 0}
+    .water-layout{display:flex;gap:24px;align-items:center}.glass-wrap{width:124px;height:184px;position:relative;flex:0 0 124px;border:1px solid #ffffff38;border-top:2px solid #ffffff70;border-radius:12px 12px 23px 23px;overflow:hidden;background:linear-gradient(110deg,#ffffff0b,#ffffff02 35%,#ffffff0a);box-shadow:inset 7px 0 15px #ffffff08,inset -7px 0 15px #0007,0 12px 30px #0006}
+    .water-fill{position:absolute;bottom:0;left:0;right:0;height:0%;background:linear-gradient(180deg,#ff9b5b99,#ff453a9c);transition:height .8s cubic-bezier(.2,.8,.2,1);box-shadow:0 -4px 24px #ff604855}.water-fill:before{content:"";position:absolute;top:-5px;left:-10%;width:120%;height:10px;border-radius:50%;background:#ffb27b99;filter:blur(2px);animation:wave 3.5s ease-in-out infinite alternate}.water-fill:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#ffffff18,transparent 30%,#ffffff0a 70%,transparent)}
+    @keyframes wave{from{transform:translateX(-4px) scaleY(.8)}to{transform:translateX(7px) scaleY(1.2)}} .glass-ticks{position:absolute;inset:12px 8px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.glass-ticks span{height:1px;width:13px;background:#ffffff42;margin-left:auto}
+    .water-number{font-size:42px;letter-spacing:-.07em;font-weight:550;line-height:1}.unit{font-size:12px;color:#aaa;margin-left:4px}.sub{color:#92929a;font-size:11px;margin-top:8px}.progress{height:4px;background:#ffffff12;border-radius:9px;overflow:hidden;margin:14px 0 15px}.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--orange));border-radius:9px;transition:width .5s}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #ffffff18;background:#ffffff0a;color:#eee;border-radius:12px;padding:10px 13px;font-size:11px;transition:.18s}.btn:hover{background:#ffffff16;border-color:#ffffff30;transform:translateY(-1px)}.btn:active{transform:scale(.97)}.btn-hot{background:linear-gradient(135deg,#ff5a4f,#d82d29);border-color:#ff8b7770;color:white;box-shadow:0 5px 20px #ff453a22}.btn-hot:hover{background:linear-gradient(135deg,#ff766b,#e13b34)}
+    .field{background:#09090caa;border:1px solid #ffffff18;border-radius:10px;color:#f5f5f5;padding:9px 10px;outline:none;width:100%;font-size:12px}.field:focus{border-color:#ff715f88;box-shadow:0 0 0 3px #ff453a14}.field-label{font-size:10px;color:#9999a0;display:block;margin-bottom:6px}.inline-form{display:flex;gap:8px;align-items:end}.inline-form>div{flex:1}
+    .tasks{display:flex;flex-direction:column;gap:8px}.task{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid #ffffff10;background:#ffffff05;border-radius:13px}.task input{accent-color:var(--red);width:16px;height:16px}.task-name{font-size:12px;flex:1}.task.done .task-name{color:#77777e;text-decoration:line-through}.task-time{font-size:10px;color:#85858c}.delete{background:none;border:0;color:#6e6e75;font-size:17px;padding:0 3px}.delete:hover{color:#ff786f}
+    .sleep-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}.stat{padding:13px;border:1px solid #ffffff10;background:#ffffff05;border-radius:14px}.stat strong{font-size:24px;letter-spacing:-.05em;display:block;margin-top:5px}.sleepbar{height:7px;background:#ffffff10;border-radius:20px;overflow:hidden}.sleepbar i{display:block;height:100%;background:linear-gradient(90deg,#ff704f,#ffb15e);border-radius:20px;transition:width .5s}
+    .history{display:flex;gap:5px;align-items:end;height:64px;margin-top:14px}.hist-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px}.hist-bar{width:100%;max-width:22px;min-height:2px;background:linear-gradient(180deg,#ff9b63,#ff453a);border-radius:5px 5px 2px 2px;opacity:.85}.hist-col small{font-size:8px;color:#777}
+    .foot{margin-top:20px;color:#686870;font-size:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#242428f2;border:1px solid #ffffff22;border-radius:13px;padding:11px 16px;font-size:12px;box-shadow:0 10px 35px #0009;transition:.25s;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:760px){.shell{padding:20px 14px 42px}.grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column;gap:12px}.water-layout{gap:18px}.glass-wrap{width:104px;flex-basis:104px;height:164px}.water-number{font-size:36px}.panel{padding:17px}.top{margin-bottom:22px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand"><div class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2.8C9.3 7 6.2 10.1 6.2 14.1a5.8 5.8 0 0 0 11.6 0C17.8 10.1 14.7 7 12 2.8Z" stroke="#ff8068" stroke-width="1.5"/><path d="M9 15.2c.2 1.4 1.1 2.2 2.5 2.5" stroke="#ffb28c" stroke-width="1.4" stroke-linecap="round"/></svg></div><div><div style="font-size:12px;font-weight:650;letter-spacing:.2em">LUMEN</div><div class="micro">PERSONAL SYSTEM / 01</div></div></div>
+      <div class="date mono" id="todayLabel"></div>
+    </header>
+    <section class="hero"><div><div class="eyebrow">Daily dashboard / wellness</div><h1>Stay in your rhythm.</h1><p>Un suivi simple. Des habitudes régulières. Rien de superflu.</p></div><div class="status mono">● LOCAL MODE — ACTIVE</div></section>
+
+    <section class="grid">
+      <article class="glass panel">
+        <div class="panel-head"><div><div class="micro">01 / Hydratation</div><div class="panel-title" style="margin-top:5px">Water intake</div></div><div class="micro mono" id="waterPercent">0%</div></div>
+        <div class="water-layout">
+          <div class="glass-wrap" aria-label="Jauge de consommation d'eau"><div class="water-fill" id="waterFill"></div><div class="glass-ticks"><span></span><span></span><span></span><span></span><span></span></div></div>
+          <div style="flex:1;min-width:0"><div><span class="water-number mono" id="waterTotal">0</span><span class="unit">ml</span></div><div class="sub">sur <span id="waterGoalText">2 000</span> ml aujourd'hui</div><div class="progress"><i id="waterProgress"></i></div><div class="actions"><button class="btn btn-hot" data-water="250">+250 ml</button><button class="btn" data-water="500">+500 ml</button><button class="btn" data-water="-250">−250 ml</button></div><div class="divider"></div>
+            <div class="inline-form"><div><label class="field-label" for="waterGoal">Objectif quotidien (ml)</label><input class="field mono" id="waterGoal" type="number" min="250" max="10000" step="250"></div><button class="btn" id="saveGoal">Valider</button></div>
+          </div>
+        </div>
+        <div class="divider"></div><div class="panel-head" style="margin-bottom:10px"><span class="micro">Journal du jour</span><span class="micro mono" id="waterEventsCount">0 ENTRÉE</span></div><div id="waterLog" class="tasks"><div class="sub">Aucune consommation enregistrée.</div></div>
+      </article>
+
+      <article class="glass panel">
+        <div class="panel-head"><div><div class="micro">02 / Routine</div><div class="panel-title" style="margin-top:5px">Daily checklist</div></div><button class="btn" id="notifyBtn">Activer alertes</button></div>
+        <div class="inline-form" style="margin-bottom:14px"><div><label class="field-label" for="taskName">Nouvelle habitude</label><input class="field" id="taskName" maxlength="70" placeholder="Ex. Lire 20 minutes"></div><div style="max-width:104px"><label class="field-label" for="taskTime">Rappel</label><input class="field mono" id="taskTime" type="time" value="20:00"></div><button class="btn btn-hot" id="addTask">+</button></div>
+        <div id="taskList" class="tasks"></div>
+        <div class="divider"></div><div class="micro">Rappels navigateur</div><p class="sub" style="line-height:1.6;margin-bottom:0">Les alertes sont vérifiées lorsque cette application est ouverte. Autorise les notifications et garde l'app active pour recevoir les rappels à l'heure prévue.</p>
+      </article>
+
+      <article class="glass panel">
+        <div class="panel-head"><div><div class="micro">03 / Récupération</div><div class="panel-title" style="margin-top:5px">Sleep monitor</div></div><div class="micro mono">REST / 24H</div></div>
+        <div class="sleep-stats"><div class="stat"><div class="micro">Durée totale</div><strong class="mono" id="sleepDuration">—</strong></div><div class="stat"><div class="micro">Indice de repos</div><strong class="mono" id="sleepQuality">—</strong></div></div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px"><div><label class="field-label" for="bedTime">Coucher</label><input class="field mono" id="bedTime" type="time" value="23:00"></div><div><label class="field-label" for="wakeTime">Lever</label><input class="field mono" id="wakeTime" type="time" value="07:00"></div></div>
+        <button class="btn btn-hot" id="saveSleep" style="width:100%">Enregistrer le sommeil</button>
+        <div class="divider"></div><div class="panel-head" style="margin-bottom:9px"><span class="micro">Objectif indicatif : 8 h</span><span class="micro mono" id="sleepTargetText">0 / 8 H</span></div><div class="sleepbar"><i id="sleepProgress"></i></div><p class="sub" id="sleepHint">Renseigne tes heures pour calculer ta durée de sommeil.</p>
+      </article>
+
+      <article class="glass panel">
+        <div class="panel-head"><div><div class="micro">04 / Tendances</div><div class="panel-title" style="margin-top:5px">Hydration history</div></div><div class="micro mono">7 DAYS</div></div>
+        <div class="history" id="waterHistory"></div>
+        <div class="divider"></div><div class="micro">Données & confidentialité</div><p class="sub" style="line-height:1.65">Tes données restent dans le stockage local de ce navigateur. Elles ne sont envoyées à aucun serveur. Utilise le même navigateur et le même appareil pour retrouver ton suivi.</p>
+        <div class="actions"><button class="btn" id="exportData">Exporter mes données</button><button class="btn" id="resetDay">Réinitialiser aujourd'hui</button></div>
+      </article>
+    </section>
+    <footer class="foot"><span class="mono">LUMEN / BUILD 1.0.0</span><span>Designed for consistency · Data stored on this device</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const KEY = "lumen-wellness-v1";
+  const $ = id => document.getElementById(id);
+  const today = () => new Date().toLocaleDateString("en-CA");
+  const nowTime = () => new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  const freshDay = () => ({water:[],tasks:{},sleep:null,reminded:{}});
+  let state = load();
+  let toastTimer;
+  function load(){
+    try { const s=JSON.parse(localStorage.getItem(KEY))||{}; return {goal:s.goal||2000,days:s.days||{},taskDefs:Array.isArray(s.taskDefs)?s.taskDefs:[]}; }
+    catch(e){ return {goal:2000,days:{},taskDefs:[]}; }
+  }
+  function day(){ if(!state.days[today()]) state.days[today()]=freshDay(); return state.days[today()]; }
+  function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+  function notifyToast(msg){ $("toast").textContent=msg; $("toast").classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2400); }
+  function fmt(n){ return Math.round(n).toLocaleString("fr-FR"); }
+  function render(){
+    $("todayLabel").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}).toUpperCase();
+    const d=day(), total=d.water.reduce((a,x)=>a+x.ml,0), pct=Math.min(100,total/state.goal*100);
+    $("waterTotal").textContent=fmt(total); $("waterGoalText").textContent=fmt(state.goal); $("waterPercent").textContent=Math.round(pct)+"%";
+    $("waterFill").style.height=pct+"%"; $("waterProgress").style.width=pct+"%"; $("waterGoal").value=state.goal;
+    $("waterEventsCount").textContent=d.water.length+" ENTRÉE"+(d.water.length>1?"S":"");
+    $("waterLog").innerHTML=d.water.length?d.water.slice().reverse().map(x=>`<div class="task"><span class="task-name">${fmt(x.ml)} ml</span><span class="task-time mono">${escapeHTML(x.time)}</span><button class="delete" data-remove-water="${x.id}" aria-label="Supprimer">×</button></div>`).join(""):'<div class="sub">Aucune consommation enregistrée.</div>';
+    $("waterLog").querySelectorAll("[data-remove-water]").forEach(b=>b.onclick=()=>{d.water=d.water.filter(x=>x.id!==b.dataset.removeWater);save();render();});
+    renderTasks(); renderSleep(); renderHistory();
+  }
+  function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function renderTasks(){
+    const d=day(), list=$("taskList");
+    if(!state.taskDefs.length){list.innerHTML='<div class="sub">Ajoute ta première habitude ci-dessus.</div>';return;}
+    list.innerHTML=state.taskDefs.map(t=>`<div class="task ${d.tasks[t.id]?'done':''}"><input type="checkbox" data-task="${t.id}" ${d.tasks[t.id]?'checked':''} aria-label="Terminer ${escapeHTML(t.name)}"><span class="task-name">${escapeHTML(t.name)}</span><span class="task-time mono">${t.time||""}</span><button class="delete" data-delete-task="${t.id}" aria-label="Supprimer">×</button></div>`).join("");
+    list.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>{d.tasks[c.dataset.task]=c.checked;save();renderTasks();});
+    list.querySelectorAll("[data-delete-task]").forEach(b=>b.onclick=()=>{state.taskDefs=state.taskDefs.filter(t=>t.id!==b.dataset.deleteTask);save();renderTasks();});
+  }
+  function durationHours(){
+    const b=$("bedTime").value,w=$("wakeTime").value;if(!b||!w)return null;
+    const [bh,bm]=b.split(":").map(Number),[wh,wm]=w.split(":").map(Number);
+    let mins=(wh*60+wm)-(bh*60+bm);if(mins<=0)mins+=1440;return mins/60;
+  }
+  function renderSleep(){
+    const s=day().sleep;
+    if(!s){$("sleepDuration").textContent="—";$("sleepQuality").textContent="—";$("sleepTargetText").textContent="0 / 8 H";$("sleepProgress").style.width="0%";$("sleepHint").textContent="Renseigne tes heures pour calculer ta durée de sommeil.";return;}
+    const h=s.hours, score=Math.min(100,Math.round(h/8*100));
+    $("bedTime").value=s.bed;$("wakeTime").value=s.wake;
+    $("sleepDuration").textContent=Math.floor(h)+"h"+String(Math.round((h%1)*60)).padStart(2,"0");
+    $("sleepQuality").textContent=score+"/100";$("sleepTargetText").textContent=h.toFixed(1)+" / 8 H";$("sleepProgress").style.width=score+"%";
+    $("sleepHint").textContent=h>=7&&h<=9?"Durée dans la plage généralement recommandée pour un adulte.":h<7?"Durée inférieure à l'objectif de 8 h.":"Durée supérieure à l'objectif indicatif. L'indice est une simple estimation basée sur la durée.";
+  }
+  function renderHistory(){
+    const host=$("waterHistory"), dates=[];
+    for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);dates.push(dt.toLocaleDateString("en-CA"));}
+    host.innerHTML=dates.map((date,i)=>{const amount=(state.days[date]?.water||[]).reduce((a,x)=>a+x.ml,0),height=Math.max(3,Math.min(100,amount/state.goal*100));const label=i===6?"A":new Date(date+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short"}).slice(0,2);return `<div class="hist-col" title="${fmt(amount)} ml"><div class="hist-bar" style="height:${height}%"></div><small>${label}</small></div>`;}).join("");
+  }
+  document.querySelectorAll("[data-water]").forEach(b=>b.addEventListener("click",()=>{const ml=Number(b.dataset.water);const d=day(),total=d.water.reduce((a,x)=>a+x.ml,0);if(ml<0&&total===0)return;if(ml>0)d.water.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),ml,time:nowTime()});else{let remove=-ml;while(remove>0&&d.water.length){const last=d.water[d.water.length-1];if(last.ml<=remove){remove-=last.ml;d.water.pop();}else{last.ml-=remove;remove=0;}}}save();render();}));
+  $("saveGoal").onclick=()=>{const n=Number($("waterGoal").value);if(!Number.isFinite(n)||n<250||n>10000){notifyToast("Objectif entre 250 et 10 000 ml.");return;}state.goal=Math.round(n/250)*250;save();render();notifyToast("Objectif mis à jour.");};
+  $("addTask").onclick=()=>{const name=$("taskName").value.trim(),time=$("taskTime").value;if(!name){notifyToast("Saisis le nom de l'habitude.");return;}state.taskDefs.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,time});$("taskName").value="";save();renderTasks();notifyToast("Habitude ajoutée.");};
+  $("taskName").addEventListener("keydown",e=>{if(e.key==="Enter")$("addTask").click();});
+  $("saveSleep").onclick=()=>{const h=durationHours();if(h===null){notifyToast("Renseigne les deux horaires.");return;}day().sleep={bed:$("bedTime").value,wake:$("wakeTime").value,hours:h};save();renderSleep();notifyToast("Sommeil enregistré.");};
+  $("notifyBtn").onclick=async()=>{if(!("Notification"in window)){notifyToast("Notifications non prises en charge.");return;}const p=await Notification.requestPermission();notifyToast(p==="granted"?"Notifications autorisées.":"Autorisation refusée.");};
+  function checkReminders(){
+    if(!("Notification"in window)||Notification.permission!=="granted")return;
+    const d=day(),time=nowTime();
+    state.taskDefs.forEach(t=>{if(t.time===time&&!d.tasks[t.id]&&!d.reminded[t.id+"-"+today()]){new Notification("LUMEN · Rappel",{body:t.name,icon:"./icon.svg",tag:t.id});d.reminded[t.id+"-"+today()]=true;save();}});
+  }
+  $("exportData").onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="lumen-donnees.json";a.click();URL.revokeObjectURL(url);};
+  $("resetDay").onclick=()=>{if(confirm("Effacer les données d'aujourd'hui (eau, tâches cochées et sommeil) ?")){state.days[today()]=freshDay();save();render();notifyToast("Journée réinitialisée.");}};
+  if("serviceWorker"in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+  render();checkReminders();setInterval(checkReminders,30000);
+})();
+</script>
+</body>
+</html>
